@@ -31,7 +31,7 @@ PBS_FILE="cpython-3.12.16+${PBS_TAG}-aarch64-apple-darwin-install_only_stripped.
 PBS_SHA256="9d6d9d0d85feda3f9cb4eb3e048f0fed21ed280feda087927eaa4fbc7124826f"
 PBS_URL="https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_TAG}/${PBS_FILE}"
 
-STAMP="$(cat "${BASH_SOURCE[0]}" "$SCRIPT_DIR/build-pyav.sh" "$LOCK" | shasum -a 256 | cut -d' ' -f1)"
+STAMP="$(cat "${BASH_SOURCE[0]}" "$SCRIPT_DIR/build-pyav.sh" "$SCRIPT_DIR/check-private-api.py" "$LOCK" | shasum -a 256 | cut -d' ' -f1)"
 if [ -f "$OUT/.stamp" ] && [ "$(cat "$OUT/.stamp")" = "$STAMP" ]; then
     echo "Runtime up to date: $OUT"
     exit 0
@@ -62,6 +62,17 @@ grep -v '^av==' "$LOCK" > "$OUT/requirements-no-av.txt"
 PYTHONNOUSERSITE=1 "$PY" -m pip install --no-cache-dir --disable-pip-version-check \
     --quiet -r "$OUT/requirements-no-av.txt" "$AV_WHEEL"
 rm "$OUT/requirements-no-av.txt"
+# App Store review rejects scipy's macosx_14_0 wheel: it links Accelerate and
+# references its non-public BLAS symbols (_dcabs1_, _lsame_, _xerbla_array__).
+# The macosx_12_0 wheel bundles its own OpenBLAS instead.
+SCIPY_VER="$(grep '^scipy==' "$LOCK" | cut -d= -f3)"
+SCIPY_DL="$(mktemp -d)"
+PYTHONNOUSERSITE=1 "$PY" -m pip download --no-cache-dir --disable-pip-version-check --quiet \
+    --no-deps --only-binary=:all: --platform macosx_12_0_arm64 --python-version 3.12 \
+    --implementation cp --abi cp312 -d "$SCIPY_DL" "scipy==$SCIPY_VER"
+PYTHONNOUSERSITE=1 "$PY" -m pip install --no-cache-dir --disable-pip-version-check --quiet \
+    --force-reinstall --no-deps "$SCIPY_DL"/scipy-*.whl
+rm -rf "$SCIPY_DL"
 # Fail if a GPL FFmpeg slipped in (e.g. pip replaced the wheel from PyPI).
 PYTHONNOUSERSITE=1 "$PY" - <<'PYEOF'
 import ctypes, glob, os, sys, av
@@ -80,7 +91,8 @@ STDLIB="$OUT/python/lib/python3.12"
 rm -rf "$STDLIB/test" "$STDLIB/idlelib" "$STDLIB/tkinter" "$STDLIB/turtledemo" \
        "$STDLIB/ensurepip" "$STDLIB/lib-dynload/_tkinter"*.so \
        "$OUT/python/lib/tcl"* "$OUT/python/lib/tk"* "$OUT/python/lib/itcl"* \
-       "$OUT/python/lib/thread"* "$OUT/python/share"
+       "$OUT/python/lib/thread"* "$OUT/python/lib/libtcl"* "$OUT/python/lib/libtk"* \
+       "$OUT/python/share"
 # Packages' own test suites: ~146 MB that users never run, and joblib's
 # test data (.gz pickles) draws "could not be unpacked" notary warnings.
 find "$OUT/python/lib/python3.12/site-packages" -type d \( -name tests -o -name test \) -prune \
@@ -92,6 +104,10 @@ find "$OUT/python" -type f \( -name '*.so' -o -name '*.dylib' \) -print0 |
             lipo -thin arm64 "$f" -output "$f.thin" && mv "$f.thin" "$f"
         fi
     done
+
+# Catch non-public Apple APIs and too-new binaries here, not in App Review.
+# Keep the floor in step with minimumSystemVersion in tauri.conf.json.
+python3 "$SCRIPT_DIR/check-private-api.py" --min-macos 14.0 "$OUT/python"
 
 # The bundle is read-only once signed, so precompile instead of letting
 # Python try to write __pycache__ at runtime.

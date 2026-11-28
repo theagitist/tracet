@@ -62,9 +62,10 @@ PLIST="$APP/Contents/Info.plist"
 # Only standard HTTPS (the model download): exempt from export documentation.
 /usr/libexec/PlistBuddy -c 'Add :ITSAppUsesNonExemptEncryption bool false' "$PLIST" 2>/dev/null ||
     /usr/libexec/PlistBuddy -c 'Set :ITSAppUsesNonExemptEncryption false' "$PLIST"
-# The store rejects arm64-only apps whose minimum is below macOS 12 (90869).
-# The .dmg keeps macOS 11.
-/usr/libexec/PlistBuddy -c 'Set :LSMinimumSystemVersion 12.0' "$PLIST"
+# tauri.conf.json already sets 14.0 (numpy, torch and onnxruntime need it);
+# the store also rejects arm64-only apps below 12 (90869). Final scan of
+# everything that ships, the Tauri binary included.
+python3 "$ROOT/scripts/check-private-api.py" --min-macos 14.0 "$APP"
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
 # The installer writes the app as root; owner-only files would then be
 # unreadable to the user and fail signature checks (90255).

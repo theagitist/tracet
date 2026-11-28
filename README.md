@@ -45,7 +45,7 @@ flowchart TB
 
 ## Requirements
 
-- A Mac with Apple Silicon (M1 or later), macOS 11 or later
+- A Mac with Apple Silicon (M1 or later), macOS 14 (Sonoma) or later
 - About 1.3 GB of disk for the app, plus room for the speech model it
   downloads on first use (about 1.6 GB for the default `large-v3-turbo`)
 - An internet connection the first time each speech model is used

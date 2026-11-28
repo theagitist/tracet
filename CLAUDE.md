@@ -311,8 +311,14 @@ Store build" below.
   bundle ID); the script checks the profile matches.
 - App Store validation needs every Mach-O executable in the bundle (also
   torch's `protoc` and `torch_shm_manager`) to carry the sandbox
-  entitlement, all files readable by everyone, and macOS 12 as the minimum
-  for an arm64-only app; `package-mas.sh` handles and checks all three.
+  entitlement, all files readable by everyone, and at least macOS 12 as the minimum
+  for an arm64-only app (Tracet needs 14: numpy, torch and onnxruntime
+  are built for it); `package-mas.sh` handles and checks all three.
+- `scripts/check-private-api.py` fails the build if any binary imports a
+  framework symbol no SDK header declares (how App Review defines
+  "non-public API"; 0.2.1 was rejected for Tk and scipy's Accelerate
+  internals) or needs a macOS newer than 14.0. `build-runtime.sh` and
+  `package-mas.sh` both run it.
 - Listing metadata, screenshots and submission go through the App Store
   Connect API with a separate App Manager key; see `scripts/asc/README.md`.
   The upload key in `signing.env` can upload builds but not edit the listing.
