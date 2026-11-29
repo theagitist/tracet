@@ -16,7 +16,9 @@ unless explicitly traded against performance.
 
 Target platform: macOS on Apple Silicon only (decided 2026-11-25 for
 0.2.0). Intel was dropped because torch 2.8, which whisperX 3.8 needs, has no
-Intel macOS wheels. Releases ship one aarch64 `.dmg`. Non-macOS platforms are
+Intel macOS wheels. Releases ship one aarch64 `.dmg`. Minimum macOS is 14.0 since 0.2.2
+(numpy, torch and onnxruntime are built for it; see
+`scripts/check-private-api.py`). Non-macOS platforms are
 not supported (a Windows plan exists in the Polivoxia vault).
 
 ## Stack at a glance

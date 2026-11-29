@@ -10,7 +10,7 @@ Used to fill and submit Tracet's Mac App Store listing (2026-11-26). Run with
     python3 scripts/asc/meta.py                 # listing text, categories, age rating, price, availability
     python3 scripts/asc/shots.py <dir of 2880x1800 pngs>   # replaces the screenshot set
 
-`meta.py` holds the IDs of the 0.2.1 version and its localization; a new
+`meta.py` holds the IDs of the store version record (created as 0.2.1, renamed to 0.2.2 for the 2026-11-28 resubmission) and its localization; a new
 version gets new IDs (look them up with `asc.py`). Careful: re-running `meta.py` re-creates the price schedule and
 availability, making China mainland available again (it was removed after
 the first run because it needs an ICP filing). Not in the API: App
