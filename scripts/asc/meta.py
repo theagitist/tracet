@@ -13,7 +13,7 @@ def ok(label, r):
 
 DESC = """Tracet turns recordings into transcripts you can trust, without sending a second of audio to the cloud.
 
-Open an audio or video file and Tracet transcribes it with whisperX, aligns every word to the audio, and works out who is speaking. Everything runs on your Mac: no account, no subscription, no upload.
+Open an audio or video file and Tracet transcribes it with whisperX, aligns every word to the audio, and works out who is speaking. Everything runs on your own computer: no account, no subscription, no upload.
 
 WHAT YOU GET
 - Accurate transcription with the Whisper large-v3-turbo model, word-level timing and alignment.
@@ -25,26 +25,31 @@ WHAT YOU GET
 - Exports: plain text, Markdown, and an AI-ready Markdown with structured metadata and numbered segments.
 
 PRIVATE BY DESIGN
-Your recordings and transcripts never leave your Mac. Tracet has no analytics, no tracking and no servers of its own. The only time it goes online is to download the speech model once, the first time you transcribe.
+Your recordings and transcripts never leave your computer. Tracet has no analytics, no tracking and no servers of its own. The only time it goes online is to download the speech model once, the first time you transcribe.
 
 FILES
 Opens mp3, wav, flac, m4a, ogg, aac, mp4, mkv, avi, webm and mov files with common audio codecs.
 
 REQUIREMENTS
-A Mac with Apple Silicon (M1 or later). The first transcription downloads the speech model once (about 1.6 GB); after that Tracet works offline. Tracet shows which models your Mac's memory can run.
+The first transcription downloads the speech model once (about 1.6 GB); after that Tracet works offline. Tracet shows which models your computer's memory can run.
 
 Tracet is open source (MIT): github.com/theagitist/tracet"""
 
 NOTES = """Tracet transcribes local audio and video files on device. No account or sign-in is needed.
 
-To test: click Open Media, choose any short recording with speech (a voice memo or a video with two people talking works well), and wait for the transcript. Speakers are labelled SPEAKER_00, SPEAKER_01 and can be renamed in the right-hand panel. Click the play button on any line to hear it. Export is in the toolbar.
+To test: click Open Media, choose any short recording with speech (a voice recording or a video with two people talking works well), and wait for the transcript. Speakers are labelled SPEAKER_00, SPEAKER_01 and can be renamed in the right-hand panel. Click the play button on any line to hear it. Export is in the toolbar.
 
 The first transcription downloads the Whisper speech model (about 1.6 GB) from huggingface.co, once, with a progress bar; it is model data (weights), not executable code, and it is stored in the app's container. Later transcriptions work offline. The speaker identification model ships inside the app.
 
-All processing is local; Tracet sends no user data anywhere. The app is open source: https://github.com/theagitist/tracet"""
+All processing is local; Tracet sends no user data anywhere. The app is open source: https://github.com/theagitist/tracet
+
+Changes since the review of 0.2.2:
+- 5.2.5: the subtitle and the rest of the metadata no longer use Apple trademarks.
+- 2.5.2: Tracet never installed apps or used the itms-services scheme. The string came from a list of URL schemes in the bundled Python standard library (urllib/parse.py). It has been removed, as CPython's own App Store compliance patch does, and the build now fails if the string appears anywhere in the bundle.
+- 2.1(a): the close button now closes the window. If a new transcription has not been saved, the app first asks whether to discard it."""
 
 ok("app info: subtitle, privacy URL", call("PATCH", f"/v1/appInfoLocalizations/{INFO_L}", {"data": {"type": "appInfoLocalizations", "id": INFO_L, "attributes": {
-    "subtitle": "Private transcription on Mac", "privacyPolicyUrl": "https://tracet.polivoxia.ca/privacy"}}}))
+    "subtitle": "Private, local transcription", "privacyPolicyUrl": "https://tracet.polivoxia.ca/privacy"}}}))
 ok("categories", call("PATCH", f"/v1/appInfos/{INFO}", {"data": {"type": "appInfos", "id": INFO, "relationships": {
     "primaryCategory": {"data": {"type": "appCategories", "id": "PRODUCTIVITY"}},
     "secondaryCategory": {"data": {"type": "appCategories", "id": "UTILITIES"}}}}}))
@@ -53,12 +58,12 @@ bools=["advertising","ageAssurance","datingAndRelationships","gambling","healthO
 attrs = {k: "NONE" for k in enums}; attrs.update({k: False for k in bools})
 r = ok("age rating", call("PATCH", f"/v1/ageRatingDeclarations/{INFO}", {"data": {"type": "ageRatingDeclarations", "id": INFO, "attributes": attrs}}))
 ok("content rights", call("PATCH", f"/v1/apps/{APP}", {"data": {"type": "apps", "id": APP, "attributes": {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}}}))
-ok("version 0.2.1, copyright", call("PATCH", f"/v1/appStoreVersions/{VER}", {"data": {"type": "appStoreVersions", "id": VER, "attributes": {
-    "versionString": "0.2.1", "copyright": "2026 Adrian Murillo"}}}))
+ok("version 0.2.3, copyright", call("PATCH", f"/v1/appStoreVersions/{VER}", {"data": {"type": "appStoreVersions", "id": VER, "attributes": {
+    "versionString": "0.2.3", "copyright": "2026 Adrian Murillo"}}}))
 ok("description, keywords, URLs", call("PATCH", f"/v1/appStoreVersionLocalizations/{VER_L}", {"data": {"type": "appStoreVersionLocalizations", "id": VER_L, "attributes": {
     "description": DESC,
     "keywords": "transcription,transcribe,speech to text,whisper,speakers,diarization,offline,private,interview",
-    "promotionalText": "Tracet transcribes audio and video on your Mac, names who spoke, and highlights words it is unsure of. Nothing leaves your Mac.",
+    "promotionalText": "Tracet transcribes audio and video on your own computer, names who spoke, and highlights words it is unsure of. Nothing leaves your device.",
     "supportUrl": "https://tracet.polivoxia.ca/support", "marketingUrl": "https://tracet.polivoxia.ca"}}}))
 rd = call("GET", f"/v1/appStoreVersions/{VER}/appStoreReviewDetail")
 if rd.get("data"):
@@ -67,6 +72,11 @@ if rd.get("data"):
 else:
     ok("review notes (new)", call("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": {"notes": NOTES, "demoAccountRequired": False},
         "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": VER}}}}}))
+
+# Price and availability: only with --pricing. Re-running them re-creates the
+# schedule and makes China mainland available again (it needs an ICP filing).
+if "--pricing" not in sys.argv:
+    sys.exit(0)
 
 # Price: free, base territory USA.
 pp = call("GET", f"/v1/apps/{APP}/appPricePoints?filter[territory]=USA&limit=200")

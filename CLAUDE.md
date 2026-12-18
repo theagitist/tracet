@@ -16,7 +16,9 @@ unless explicitly traded against performance.
 
 Target platform: macOS on Apple Silicon only (decided 2026-11-25 for
 0.2.0). Intel was dropped because torch 2.8, which whisperX 3.8 needs, has no
-Intel macOS wheels. Releases ship one aarch64 `.dmg`. Non-macOS platforms are
+Intel macOS wheels. Releases ship one aarch64 `.dmg`. Minimum macOS is 14.0 since 0.2.2
+(numpy, torch and onnxruntime are built for it; see
+`scripts/check-private-api.py`). Non-macOS platforms are
 not supported (a Windows plan exists in the Polivoxia vault).
 
 ## Stack at a glance
@@ -319,6 +321,13 @@ Store build" below.
   "non-public API"; 0.2.1 was rejected for Tk and scipy's Accelerate
   internals) or needs a macOS newer than 14.0. `build-runtime.sh` and
   `package-mas.sh` both run it.
+- App Review's scan rejects the string `itms-services` anywhere in the bundle
+  (guideline 2.5.2; 0.2.2 was rejected for it). It only came from
+  `urllib/parse.py`; `build-runtime.sh` strips it and fails if it reappears.
+- Closing the window goes through `onCloseRequested`, which calls
+  `destroy()`: `core:window:allow-destroy` must stay in
+  `src-tauri/capabilities/default.json` or the close button silently does
+  nothing (0.2.2 was rejected for it, guideline 2.1(a)).
 - Listing metadata, screenshots and submission go through the App Store
   Connect API with a separate App Manager key; see `scripts/asc/README.md`.
   The upload key in `signing.env` can upload builds but not edit the listing.
