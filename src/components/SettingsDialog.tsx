@@ -78,7 +78,7 @@ export function SettingsDialog({ onClose }: Props) {
             <Cpu size={18} className="shrink-0 text-[var(--color-accent)]" />
             <div>
               <div className="text-sm font-medium text-[var(--color-text)]">
-                {hardware.chip}
+                This computer
               </div>
               <div className="text-xs text-[var(--color-text-muted)]">
                 {hardware.ram_gb} GB RAM
