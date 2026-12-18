@@ -45,13 +45,15 @@ flowchart TB
 
 ## Requirements
 
-- A Mac with Apple Silicon (M1 or later), macOS 14 (Sonoma) or later
+- A computer with an arm64 processor running operating system version 14
+  (2023) or later
 - About 1.3 GB of disk for the app, plus room for the speech model it
   downloads on first use (about 1.6 GB for the default `large-v3-turbo`)
 - An internet connection the first time each speech model is used
 
-Intel Macs are not supported from 0.2.0 on: PyTorch no longer publishes
-Intel macOS builds, and the transcription stack needs a current one.
+Intel (x86_64) processors are not supported from 0.2.0 on: PyTorch no
+longer publishes builds for them on this system, and the transcription
+stack needs a current one.
 
 Nothing else needs installing. The app carries its own Python runtime,
 media decoder and speaker diarization model.
@@ -63,7 +65,7 @@ media decoder and speaker diarization model.
 Download `Tracet_<version>_aarch64.dmg` from the
 [latest GitHub release](https://github.com/theagitist/tracet/releases/latest),
 open it, and drag the app to Applications. The app is signed and notarized,
-so Gatekeeper opens it without the "unidentified developer" warning.
+so it opens without the "unidentified developer" warning.
 
 There is no setup step. The first transcription downloads the speech model
 once, with a progress bar; after that Tracet works offline.
