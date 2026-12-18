@@ -109,11 +109,21 @@ find "$OUT/python" -type f \( -name '*.so' -o -name '*.dylib' \) -print0 |
 # Keep the floor in step with minimumSystemVersion in tauri.conf.json.
 python3 "$SCRIPT_DIR/check-private-api.py" --min-macos 14.0 "$OUT/python"
 
+# App Review (guideline 2.5.2) rejects any bundle containing the string
+# "itms-services"; urllib.parse lists it in uses_netloc. CPython's own
+# --with-app-store-compliance patch drops it the same way.
+sed -i '' "s/, 'itms-services'//" "$STDLIB/urllib/parse.py"
+
 # The bundle is read-only once signed, so precompile instead of letting
 # Python try to write __pycache__ at runtime.
 echo "==> Precompiling bytecode"
 find "$OUT/python" -name __pycache__ -type d -prune -exec rm -rf {} +
 "$PY" -m compileall -q -j 0 "$OUT/python/lib" >/dev/null || true
+if grep -rlaq "itms-services" "$OUT/python"; then
+    echo "error: 'itms-services' still in the runtime (App Review 2.5.2):" >&2
+    grep -rla "itms-services" "$OUT/python" >&2
+    exit 1
+fi
 
 # Speaker diarization model, shipped so users never need a HuggingFace token.
 # pyannote/speaker-diarization-community-1 is CC-BY-4.0 (redistribution with
