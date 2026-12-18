@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicegui/tauri/dev/crates/tauri-config-schema/schema.json",
   "productName": "Tracet",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "identifier": "ca.polivoxia.tracet",
   "build": {
     "beforeDevCommand": "npm run dev",
